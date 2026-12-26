@@ -43,7 +43,7 @@ structure Regularity {E : Type*} [NormedAddCommGroup E] (W : Kinematics → E) :
     AEStronglyMeasurable (fun ΔT : Transverse => W ⟨x, ξ, kT, ΔT⟩) volume
   /-- Joint local integrability in `(x, ξ, kT, ΔT)` with product Lebesgue measure on the physical
   domain. -/
-  locallyIntegrable : LocallyIntegrableOn
+  locallyIntegrableOn : LocallyIntegrableOn
     (fun p : ℝ × ℝ × Transverse × Transverse => W ⟨p.1, p.2.1, p.2.2.1, p.2.2.2⟩)
     {p | |p.1| ≤ 1 ∧ |p.2.1| < 1} volume
   /-- The transfer slice is continuous at `ΔT = 0`. -/
@@ -86,7 +86,7 @@ theorem clm_comp {𝕜 : Type*} [NontriviallyNormedField 𝕜] [NormedSpace 𝕜
     L.continuous.comp_aestronglyMeasurable (h.aestronglyMeasurable_kT x ξ ΔT hx hξ)
   aestronglyMeasurable_deltaT x ξ kT hx hξ :=
     L.continuous.comp_aestronglyMeasurable (h.aestronglyMeasurable_deltaT x ξ kT hx hξ)
-  locallyIntegrable := L.locallyIntegrableOn_comp h.locallyIntegrable
+  locallyIntegrableOn := L.locallyIntegrableOn_comp h.locallyIntegrableOn
   continuousAt_deltaT_zero x ξ kT hx hξ :=
     L.continuous.continuousAt.comp (h.continuousAt_deltaT_zero x ξ kT hx hξ)
 
@@ -95,6 +95,14 @@ theorem matrix_apply {ι κ : Type*} [Fintype ι] [Fintype κ] {W : Kinematics �
     (h : Regularity W) (i : ι) (j : κ) : Regularity (fun K => W K i j) := by
   let row : Matrix ι κ ℂ →L[ℂ] (κ → ℂ) := ContinuousLinearMap.proj i
   let entry : (κ → ℂ) →L[ℂ] ℂ := ContinuousLinearMap.proj j
+  have hcomp : (entry.comp row) ∘ W = fun K => W K i j := by
+    funext K
+    rw [Function.comp_apply]
+    calc
+      _ = entry (row (W K)) := ContinuousLinearMap.comp_apply entry row (W K)
+      _ = entry (W K i) := congrArg entry (ContinuousLinearMap.proj_apply i (W K))
+      _ = W K i j := ContinuousLinearMap.proj_apply j (W K i)
+  rw [← hcomp]
   exact h.clm_comp (entry.comp row)
 
 end Regularity
@@ -115,19 +123,21 @@ theorem diagonal_reverse (h : IsHermitianCorrelator W) {K : Kinematics}
     (hξ : |K.skewness| < 1) (i : ι) :
     W K.reverse i i = conj (W K i i) := by
   by_cases hx : |K.x| ≤ 1
-  · rw [h.reverse_eq_conjTranspose K ⟨hx, hξ⟩, Matrix.conjTranspose_apply]
-    rfl
+  · rw [h.reverse_eq_conjTranspose K ⟨hx, hξ⟩, Matrix.conjTranspose_apply, starRingEnd_apply]
   · have hx' : 1 < |K.x| := lt_of_not_ge hx
     rw [h.supportX K hξ hx', h.supportX K.reverse (by simpa using hξ) (by simpa using hx')]
     simp
 
 /-- At zero skewness and zero transverse transfer the helicity matrix is Hermitian. -/
-theorem isHermitian_forward (h : IsHermitianCorrelator W) {x : ℝ} (hx : |x| ≤ 1)
-    (kT : Transverse) : (W ⟨x, 0, kT, 0⟩).IsHermitian := by
-  have hK : (⟨x, 0, kT, 0⟩ : Kinematics).IsPhysical := ⟨hx, by simp⟩
-  have hr : (⟨x, 0, kT, 0⟩ : Kinematics).reverse = ⟨x, 0, kT, 0⟩ := by
-    ext <;> simp
-  rw [Matrix.IsHermitian, ← h.reverse_eq_conjTranspose _ hK, hr]
+theorem isHermitian_forward (h : IsHermitianCorrelator W) {x : ℝ} (kT : Transverse) :
+    (W ⟨x, 0, kT, 0⟩).IsHermitian := by
+  by_cases hx : |x| ≤ 1
+  · have hK : (⟨x, 0, kT, 0⟩ : Kinematics).IsPhysical := ⟨hx, by simp⟩
+    have hr : (⟨x, 0, kT, 0⟩ : Kinematics).reverse = ⟨x, 0, kT, 0⟩ := by
+      ext <;> simp
+    rw [Matrix.IsHermitian, ← h.reverse_eq_conjTranspose _ hK, hr]
+  · rw [h.supportX ⟨x, 0, kT, 0⟩ (by simp) (lt_of_not_ge hx)]
+    exact Matrix.isHermitian_zero
 
 end IsHermitianCorrelator
 
