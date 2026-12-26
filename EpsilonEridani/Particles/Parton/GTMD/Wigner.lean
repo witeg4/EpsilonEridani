@@ -5,7 +5,7 @@ Authors: Wouter Deconinck
 -/
 module
 
-public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
+public import EpsilonEridani.Particles.Parton.GTMD.Correlator.Regularity
 public import Mathlib.Analysis.Fourier.Inversion
 public import TauCeti.Analysis.Bochner.BochnerTheorem
 import EpsilonEridani.Mathematics.Analysis.Bochner.BochnerTheoremExtensions
@@ -65,17 +65,15 @@ The representing measure of Bochner's theorem is written in the convention
   skewness.
 * `wignerTransform_add`, `wignerTransform_sub`, `wignerTransform_smul` and their `wigner`
   versions: linearity in `W`, for integrable profiles.
-* `ofReal_wigner`: **reality** — if the profile is conjugate-symmetric,
-  `W(x, 0, k_T, -Δ_T) = conj W(x, 0, k_T, Δ_T)`, the Wigner transform is real, so `wigner` loses
-  nothing; `zeroSkewnessProfile_neg_eq_conj` obtains this from the assumed reversal symmetry
-  `W K.reverse = conj (W K)` at zero skewness. That symmetry is a hypothesis here: deriving it for
-  an entry of the correlator from `GTMD.regularQuarkCorrelatorMatrix_swap_ofMomenta` is not done in
-  this module.
+* `ofReal_wigner`: **reality** — the Wigner transform of a conjugate-symmetric transfer profile
+  is real. `IsHermitianCorrelator.ofReal_wigner_diagonal` applies this to a helicity-diagonal
+  entry using the conjugate-transpose law of the helicity matrix.
 * `fourierInv_wignerTransform_apply`: Fourier inversion — the inverse transform of the Wigner
   transform returns `W(x, 0, k_T, Δ_T)` at every `Δ_T` where the profile is continuous.
 * `integral_wignerTransform`: the transverse-position marginal of the Wigner transform is the
   forward value `W(x, 0, k_T, 0)`, by Fourier inversion at `Δ_T = 0`; `integral_wigner` is its
-  real part.
+  real part. `Assumptions.ofReal_integral_wigner_diagonal` identifies the real Wigner marginal
+  with the forward helicity-diagonal entry for a regular Hermitian correlator.
 * `wignerTransform_nonneg`, `wigner_nonneg`: a continuous positive-definite profile has a
   non-negative (in particular real) Wigner transform, hence a non-negative Wigner distribution;
   `wignerTransform_nonneg_of_posSemidef` and `wigner_nonneg_of_posSemidef` take positive
@@ -86,6 +84,8 @@ The representing measure of Bochner's theorem is written in the convention
   an integrable profile is continuous and positive definite in `Δ_T` exactly when its Wigner
   transform is a non-negative density whose inverse transform returns the profile;
   `continuous_and_posSemidef_zeroSkewnessProfile_iff` is the same in kernel form.
+  `isPositiveDefiniteSub_zeroSkewnessProfile_iff` only requires continuity at zero transfer,
+  which `Regularity.continuousAt_zeroSkewnessProfile` supplies.
 * `bochnerMeasure_zeroSkewnessProfile`: under the criterion, the Bochner measure
   `TauCeti.bochnerMeasure` of the profile has density `q ↦ ρ(x, k_T, -q)`.
 
@@ -129,6 +129,12 @@ def zeroSkewnessProfile (W : Kinematics → ℂ) (x : ℝ) (kT ΔT : Transverse)
 lemma zeroSkewnessProfile_apply (W : Kinematics → ℂ) (x : ℝ) (kT ΔT : Transverse) :
     zeroSkewnessProfile W x kT ΔT = W ⟨x, 0, kT, ΔT⟩ :=
   (rfl)
+
+/-- For a regular GTMD the zero-skewness transfer profile is continuous at the origin. -/
+theorem Regularity.continuousAt_zeroSkewnessProfile {W : Kinematics → ℂ} (h : Regularity W)
+    {x : ℝ} (hx : |x| ≤ 1) (kT : Transverse) : ContinuousAt (zeroSkewnessProfile W x kT) 0 := by
+  rw [funext (zeroSkewnessProfile_apply W x kT)]
+  exact h.continuousAt_deltaT_zero x 0 kT hx (by simp)
 
 /-- The profile depends on `W` only through its values at zero skewness. -/
 lemma zeroSkewnessProfile_congr {W W' : Kinematics → ℂ}
@@ -295,6 +301,15 @@ theorem ofReal_wigner {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
   rw [wigner_def, wignerTransform_eq_fourier]
   exact (TauCeti.fourier_eq_re_of_map_neg_eq_conj _ hW bT).symm
 
+/-- The Wigner transform of a helicity-diagonal entry of a Hermitian GTMD correlator is real. -/
+theorem IsHermitianCorrelator.ofReal_wigner_diagonal {ι : Type*}
+    {W : Kinematics → Matrix ι ι ℂ} (h : IsHermitianCorrelator W)
+    (i : ι) (x : ℝ) (kT bT : Transverse) :
+    (wigner (fun K => W K i i) x kT bT : ℂ) = wignerTransform (fun K => W K i i) x kT bT := by
+  refine ofReal_wigner (zeroSkewnessProfile_neg_eq_conj (fun K hK => ?_) x kT) bT
+  have hξ : K.skewness = 0 := (Kinematics.mem_zeroSkewness_iff K).1 hK
+  exact h.diagonal_reverse (by simp [hξ]) i
+
 /-- For an integrable zero-skewness profile the Wigner distribution is continuous in the
 transverse position. -/
 theorem continuous_wigner {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
@@ -313,6 +328,22 @@ theorem integral_wigner {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
   simp only [wigner_def]
   rw [← integral_wignerTransform hint hρint h0]
   exact integral_re hρint
+
+open scoped Matrix.Norms.Elementwise in
+/-- The transverse-position marginal of a regular Hermitian GTMD's helicity-diagonal Wigner
+distribution equals the forward helicity-diagonal entry. The profile and transform must each
+be integrable over their transverse planes. -/
+theorem Assumptions.ofReal_integral_wigner_diagonal {ι : Type*} [Fintype ι]
+    {W : Kinematics → Matrix ι ι ℂ} (h : Assumptions W) (i : ι) {x : ℝ} (hx : |x| ≤ 1)
+    {kT : Transverse} (hint : Integrable (zeroSkewnessProfile (fun K => W K i i) x kT))
+    (hρint : Integrable (wignerTransform (fun K => W K i i) x kT)) :
+    (↑(∫ bT, wigner (fun K => W K i i) x kT bT) : ℂ) = W ⟨x, 0, kT, 0⟩ i i := by
+  calc
+    _ = ∫ bT, (wigner (fun K => W K i i) x kT bT : ℂ) := integral_complex_ofReal.symm
+    _ = ∫ bT, wignerTransform (fun K => W K i i) x kT bT :=
+      integral_congr_ae (ae_of_all _ (h.toIsHermitianCorrelator.ofReal_wigner_diagonal i x kT))
+    _ = _ := integral_wignerTransform hint hρint
+      ((h.toRegularity.matrix_apply i i).continuousAt_zeroSkewnessProfile hx kT)
 
 /-- **Linearity.** The Wigner distribution of a sum of two GTMD functions with integrable
 zero-skewness profiles is the sum of their Wigner distributions. -/
@@ -418,6 +449,18 @@ theorem continuous_and_isPositiveDefiniteSub_zeroSkewnessProfile_iff {W : Kinema
   rw [wignerTransform_eq_fourier]
   exact TauCeti.continuous_and_isPositiveDefiniteSub_iff_fourier_nonneg_and_fourierInv_fourier_eq
     hint
+
+/-- For an integrable transfer profile continuous at the origin, the Wigner transform is
+non-negative and inverts to the profile exactly when the profile is positive definite.
+Positive definiteness promotes continuity at the origin to continuity everywhere. -/
+theorem isPositiveDefiniteSub_zeroSkewnessProfile_iff {W : Kinematics → ℂ} {x : ℝ} {kT : Transverse}
+    (hint : Integrable (zeroSkewnessProfile W x kT))
+    (h0 : ContinuousAt (zeroSkewnessProfile W x kT) 0) :
+    TauCeti.IsPositiveDefiniteSub (zeroSkewnessProfile W x kT) ↔
+      (∀ bT, 0 ≤ wignerTransform W x kT bT) ∧
+        𝓕⁻ (wignerTransform W x kT) = zeroSkewnessProfile W x kT := by
+  rw [← continuous_and_isPositiveDefiniteSub_zeroSkewnessProfile_iff hint]
+  exact ⟨fun hpd => ⟨hpd.continuous_of_continuousAt_zero h0, hpd⟩, And.right⟩
 
 /-- **The positivity criterion, kernel form.** The criterion
 `continuous_and_isPositiveDefiniteSub_zeroSkewnessProfile_iff` with positive definiteness stated
