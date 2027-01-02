@@ -17,6 +17,11 @@ gives a uniform bound on the magnitude of the energy-weighted luminosity deficit
 proportional to the integral of `|1 - P|` and the sum of the inverse squared radial cuts. It
 controls the separation correction in the small-mass luminosity limit.
 
+The transverse radial tails use TauCeti's `integrableOn_norm_rpow_compl_closedBall_iff` and
+`integral_norm_rpow_compl_closedBall`. The displacement integral uses Mathlib's
+`MeasureTheory.Integrable.convolution_integrand` and the product form of Mathlib's
+`MeasureTheory.integral_convolution` in `MeasureTheory.integral_prod_bilin_comp_sub`.
+
 ## Main statements
 
 * `abs_mul_twoPhotonLuminosity_le_of_integrable` bounds the energy-weighted luminosity
@@ -74,7 +79,8 @@ private theorem integrable_and_integral_radialTail {R : ℝ} (hR : 0 < R) :
   have hdim : (-4 : ℝ) < -(Module.finrank ℝ (Space 2) : ℝ) := by
     norm_num [Space.finrank_eq_dim]
   constructor
-  · apply IntegrableOn.integrable_indicator _ isClosed_closedBall.measurableSet.compl
+  · unfold radialTail
+    apply IntegrableOn.integrable_indicator _ isClosed_closedBall.measurableSet.compl
     simpa only [Real.rpow_neg (norm_nonneg _), Real.rpow_ofNat] using
       (TauCeti.integrableOn_norm_rpow_compl_closedBall_iff (mu := volume) hR).2 hdim
   · dsimp only [radialTail]
@@ -88,39 +94,42 @@ private def displacementRadialTailSum (R₁ R₂ : ℝ) (g : Space 2 → ℝ)
     (b : Space 2 × Space 2) : ℝ :=
   (radialTail R₁ b.1 + radialTail R₂ b.2) * |g (b.1 - b.2)|
 
+private theorem integrable_and_integral_radialTail_mul_comp_sub
+    {R : ℝ} {g : Space 2 → ℝ} (hR : 0 < R) (hg : Integrable g) :
+    Integrable (fun b : Space 2 × Space 2 ↦ radialTail R b.2 * g (b.1 - b.2)) ∧
+      (∫ b : Space 2 × Space 2, radialTail R b.2 * g (b.1 - b.2)) =
+        (π / R ^ 2) * (∫ x, g x) := by
+  obtain ⟨hf, hfInt⟩ := integrable_and_integral_radialTail hR
+  let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.lsmul ℝ ℝ
+  constructor
+  · simpa only [Measure.volume_eq_prod, L, ContinuousLinearMap.lsmul_apply, smul_eq_mul] using
+      hf.convolution_integrand L hg
+  · simpa only [Measure.volume_eq_prod, L, ContinuousLinearMap.lsmul_apply, smul_eq_mul, hfInt]
+      using integral_prod_bilin_comp_sub L hf hg
+
 private theorem integrable_and_integral_displacementRadialTailSum
     {g : Space 2 → ℝ} (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
     Integrable (displacementRadialTailSum R₁ R₂ g) ∧
       (∫ b, displacementRadialTailSum R₁ R₂ g b) =
         (∫ x, |g x|) * (π / R₁ ^ 2 + π / R₂ ^ 2) := by
-  obtain ⟨hf₁, hf₁Int⟩ := integrable_and_integral_radialTail hR₁
-  obtain ⟨hf₂, hf₂Int⟩ := integrable_and_integral_radialTail hR₂
   let F₁ := fun b : Space 2 × Space 2 ↦ radialTail R₁ b.1 * |g (b.1 - b.2)|
   let F₂ := fun b : Space 2 × Space 2 ↦ radialTail R₂ b.2 * |g (b.1 - b.2)|
   -- Reflect the first weight after swapping coordinates to keep the displacement b₁ - b₂.
   have hgNeg : Integrable (fun x ↦ |g (-x)|) :=
     (Measure.measurePreserving_neg volume).integrable_comp_of_integrable hg.abs
-  let L : ℝ →L[ℝ] ℝ →L[ℝ] ℝ := ContinuousLinearMap.lsmul ℝ ℝ
-  have h₁ := hf₁.convolution_integrand L hgNeg
-  have h₂ := hf₂.convolution_integrand L hg.abs
-  have h₁Int := integral_prod_bilin_comp_sub L hf₁ hgNeg
-  have h₂Int := integral_prod_bilin_comp_sub L hf₂ hg.abs
-  simp only [L, ContinuousLinearMap.lsmul_apply, smul_eq_mul] at h₁Int h₂Int
+  obtain ⟨h₁, h₁Int⟩ := integrable_and_integral_radialTail_mul_comp_sub hR₁ hgNeg
+  obtain ⟨h₂, h₂Int⟩ := integrable_and_integral_radialTail_mul_comp_sub hR₂ hg.abs
+  have hF₂ : Integrable F₂ := h₂
+  have hF₂Int : ∫ b, F₂ b = (π / R₂ ^ 2) * (∫ x, |g x|) := h₂Int
   have hF₁ : Integrable F₁ := by
-    rw [Measure.volume_eq_prod]
-    simpa only [F₁, Function.comp_def, Prod.swap, neg_sub, L,
-      ContinuousLinearMap.lsmul_apply, smul_eq_mul] using h₁.swap
-  have hF₂ : Integrable F₂ := by
-    simpa only [F₂, Measure.volume_eq_prod, L, ContinuousLinearMap.lsmul_apply, smul_eq_mul]
-      using h₂
+    rw [Measure.volume_eq_prod] at h₁ ⊢
+    simpa only [F₁, Function.comp_def, Prod.swap, neg_sub] using h₁.swap
   have hF₁Int : ∫ b, F₁ b = (π / R₁ ^ 2) * (∫ x, |g x|) := by
-    rw [Measure.volume_eq_prod]
+    rw [Measure.volume_eq_prod] at h₁Int ⊢
     have hreflect : (∫ x, |g (-x)|) = ∫ x, |g x| :=
       integral_neg_eq_self (fun x ↦ |g x|) volume
-    simpa only [F₁, Prod.swap, neg_sub, hf₁Int, hreflect] using
+    simpa only [F₁, Prod.swap, neg_sub, hreflect] using
       (integral_prod_swap _).trans h₁Int
-  have hF₂Int : ∫ b, F₂ b = (π / R₂ ^ 2) * (∫ x, |g x|) := by
-    simpa only [F₂, Measure.volume_eq_prod, hf₂Int] using h₂Int
   have hsum : displacementRadialTailSum R₁ R₂ g = F₁ + F₂ := by
     funext b
     simp only [displacementRadialTailSum, F₁, F₂, Pi.add_apply, add_mul]
@@ -150,8 +159,9 @@ private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
       ((isOpen_lt continuous_const continuous_norm).measurableSet.prod
         (isOpen_lt continuous_const continuous_norm).measurableSet)] with b hb
     obtain ⟨hb₁, hb₂⟩ := Set.mem_prod.mp hb
-    have hfOn (R : ℝ) (x : Space 2) (hx : R < ‖x‖) : radialTail R x = (‖x‖ ^ 4)⁻¹ :=
-      indicator_of_mem (by simpa using hx) _
+    have hfOn (R : ℝ) (x : Space 2) (hx : R < ‖x‖) : radialTail R x = (‖x‖ ^ 4)⁻¹ := by
+      unfold radialTail
+      exact indicator_of_mem (by simpa using hx) _
     simp only [H, displacementRadialTailSum, hfOn R₁ b.1 hb₁, hfOn R₂ b.2 hb₂]
     rw [← mul_assoc, abs_mul]
     simpa only [C, mul_assoc] using mul_le_mul_of_nonneg_right
@@ -161,8 +171,10 @@ private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
     measurable_photonFluxImpact.comp (measurable_fst.norm.prodMk measurable_const)
   have hm₂ : Measurable fun b : Space 2 × Space 2 ↦ t.photonFluxImpact α ‖b.2‖ k₂ :=
     measurable_photonFluxImpact.comp (measurable_snd.norm.prodMk measurable_const)
-  have hm := hg.aestronglyMeasurable.comp_quasiMeasurePreserving
-    (quasiMeasurePreserving_sub (volume : Measure (Space 2)) volume)
+  have hm : AEStronglyMeasurable (fun b : Space 2 × Space 2 ↦ g (b.1 - b.2)) volume := by
+    rw [Measure.volume_eq_prod]
+    exact hg.aestronglyMeasurable.comp_quasiMeasurePreserving
+      (quasiMeasurePreserving_sub (volume : Measure (Space 2)) volume)
   have hH : IntegrableOn H U :=
     hmajor.integrableOn.mono' (((hm₁.mul hm₂).aestronglyMeasurable.mul hm).const_mul _).restrict
       (by simpa only [Real.norm_eq_abs] using hbound)
@@ -178,8 +190,9 @@ private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
             ‖H b‖ ≤ C / 2 * displacementRadialTailSum R₁ R₂ g b)
     _ ≤ ∫ b : Space 2 × Space 2, C / 2 * displacementRadialTailSum R₁ R₂ g b := by
       refine setIntegral_le_integral hmajor (.of_forall fun b ↦ ?_)
-      have hf₀ (R : ℝ) (x : Space 2) : 0 ≤ radialTail R x :=
-        indicator_nonneg (fun _ _ ↦ by positivity) _
+      have hf₀ (R : ℝ) (x : Space 2) : 0 ≤ radialTail R x := by
+        unfold radialTail
+        exact indicator_nonneg (fun _ _ ↦ by positivity) _
       exact mul_nonneg (by dsimp [C]; positivity)
         (mul_nonneg (add_nonneg (hf₀ _ _) (hf₀ _ _)) (abs_nonneg _))
     _ = _ := by rw [integral_const_mul, hMInt]; ring

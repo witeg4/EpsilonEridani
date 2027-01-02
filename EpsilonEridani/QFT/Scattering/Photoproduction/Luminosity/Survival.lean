@@ -5,8 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.Photoproduction.Luminosity.Deficit
-public import EpsilonEridani.QFT.Scattering.Photoproduction.Luminosity.MassRapidity
+public import EpsilonEridani.QFT.Scattering.Photoproduction.Luminosity.Asymptotics
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Survival
 
 /-!
@@ -20,13 +19,15 @@ profiles exchanges the energies, or equivalently reverses the rapidity at fixed 
 For the black-disk weight, the energy-weighted luminosity deficit is bounded uniformly in the
 energies by a multiple of the excluded-disc area `π (max D 0)²`
 (`mul_photonFlux_mul_sub_twoPhotonLuminosity_blackDiskSurvival_le`).
+At fixed rapidity this deficit gives the same small-mass leading term as the factorized
+luminosity (`tendsto_mul_twoPhotonLuminosityMassRapidity_blackDiskSurvival_div_log_sq`).
 -/
 
 public section
 
 noncomputable section
 
-open Filter MeasureTheory Metric Real Set
+open Filter MeasureTheory Metric Real Set Topology
 
 namespace EpsilonEridani.QFT.Scattering.Photoproduction
 
@@ -55,6 +56,17 @@ theorem mul_photonFlux_mul_sub_twoPhotonLuminosity_blackDiskSurvival_le {D : ℝ
     (s := s) (t := t) (α := α) hs ht hR₁ hR₂ hk₁ hk₂ (integrable_one_sub_blackDiskSurvival D)
   rw [habs, integral_one_sub_blackDiskSurvival D] at h
   exact (le_abs_self _).trans h
+
+/-- For black-disk survival at fixed rapidity and with positive radial cuts and Lorentz factors,
+`W * L / (log W)²` tends to
+`8 Z₁² Z₂² α² / π²` as `W → 0⁺`, where `L` is the mass–rapidity luminosity. -/
+theorem tendsto_mul_twoPhotonLuminosityMassRapidity_blackDiskSurvival_div_log_sq {D : ℝ}
+    (hs : 0 < s.gamma) (ht : 0 < t.gamma) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (y : ℝ) :
+    Tendsto (fun W ↦ W * twoPhotonLuminosityMassRapidity s t α R₁ R₂
+      (blackDiskSurvival D) (W, y) / (log W) ^ 2) (𝓝[>] 0)
+      (𝓝 (8 * s.charge ^ 2 * t.charge ^ 2 * α ^ 2 / π ^ 2)) :=
+  tendsto_mul_twoPhotonLuminosityMassRapidity_div_log_sq hs ht hR₁ hR₂
+    (integrable_one_sub_blackDiskSurvival D) y
 
 open Particles.Nuclei in
 /-- The optical-limit survival weight gives strictly positive luminosity for charged sources

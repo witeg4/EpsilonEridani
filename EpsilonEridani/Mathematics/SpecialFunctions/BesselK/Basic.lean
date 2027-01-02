@@ -482,8 +482,8 @@ theorem mul_besselK_sq_le_add_inv_sq_mul_exp_neg {a b c ν : ℝ} (hc : c ≤ a 
         ring_nf
 
 /-- For orders `|ν| ≤ 1` and coefficients `c ≤ a²`, the bound
-`c * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2` is uniform in `a`. At zero scale both sides vanish,
-using the extension of `besselK` at zero and Lean's division by zero convention. -/
+`c * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2` is uniform in `a`. The left-hand side is zero
+when `a * b = 0`, and the right-hand side is zero when `b = 0`. -/
 theorem mul_besselK_sq_le_one_div_sq {a b c ν : ℝ} (hc : c ≤ a ^ 2) (hν : |ν| ≤ 1) :
     c * besselK ν (a * b) ^ 2 ≤ 1 / b ^ 2 := by
   have hunit (x : ℝ) : x ^ 2 * besselK ν x ^ 2 ≤ 1 := by
@@ -498,8 +498,10 @@ theorem mul_besselK_sq_le_one_div_sq {a b c ν : ℝ} (hc : c ≤ a ^ 2) (hν : 
     c * besselK ν (a * b) ^ 2 ≤ a ^ 2 * besselK ν (a * b) ^ 2 :=
       mul_le_mul_of_nonneg_right hc (sq_nonneg _)
     _ ≤ 1 / b ^ 2 := by
-      have h := div_le_div_of_nonneg_right (hunit (a * b)) (sq_nonneg b)
-      rwa [mul_pow, mul_right_comm, mul_div_cancel_right₀ _ (pow_ne_zero _ hb)] at h
+      rw [le_div_iff₀ (sq_pos_of_ne_zero hb)]
+      calc
+        _ = (a * b) ^ 2 * besselK ν (a * b) ^ 2 := by ring
+        _ ≤ 1 := hunit (a * b)
 
 /-- `K₁` has a simple pole of unit residue at the origin: `x K₁(x) → 1` as `x → 0⁺`. -/
 theorem tendsto_mul_besselK_one_nhdsGT_zero :

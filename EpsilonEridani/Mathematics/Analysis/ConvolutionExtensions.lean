@@ -72,7 +72,9 @@ theorem MeasureTheory.IntegrableOn.integrable_comp_sub_prod_Icc {E : Type*} [Nor
 
 /-- For s-finite measures `μ` and `ν` with `μ` right invariant, integrating the bilinear kernel
 `(u, v) ↦ L (f v) (g (u - v))` against `μ.prod ν` gives the pairing of the two integrals,
-provided `f` is integrable against `ν` and `g` against `μ`. -/
+provided `f` is integrable against `ν` and `g` against `μ`. Mathlib's
+`MeasureTheory.Integrable.convolution_integrand` gives product integrability, and
+`MeasureTheory.integral_convolution` evaluates the iterated integral. -/
 theorem MeasureTheory.integral_prod_bilin_comp_sub {G E E' F 𝕜 : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedSpace 𝕜 E] [CompleteSpace E]
     [NormedAddCommGroup E'] [NormedSpace ℝ E'] [NormedSpace 𝕜 E'] [CompleteSpace E']

@@ -5,7 +5,8 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.QFT.Scattering.Photoproduction.Luminosity.Survival
+public import EpsilonEridani.QFT.Scattering.Photoproduction.Luminosity.Deficit
+public import EpsilonEridani.QFT.Scattering.Photoproduction.Luminosity.MassRapidity
 import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 
 /-!
@@ -13,13 +14,15 @@ import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 
 At fixed rapidity, with positive radial cuts and Lorentz factors and a separation weight with
 integrable deficit, `W * L / (log W)²` tends to `8 Z₁² Z₂² α² / π²` as `W → 0⁺`, where `L` is
-the mass–rapidity luminosity. This includes the black-disk survival factor with an independent
-separation cut. The uniform estimate `abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le` in
-`Luminosity.Deficit` makes the separation correction vanish in the scaled limit. The limit then
-comes from the two single-source logarithms and the photon-pair Jacobian.
+the mass–rapidity luminosity. The uniform estimate
+`abs_mul_photonFlux_mul_sub_twoPhotonLuminosity_le` in `Luminosity.Deficit` makes the separation
+correction vanish in the scaled limit. The limit then comes from the two single-source logarithms
+and the photon-pair Jacobian.
 
 The transverse geometry follows Eq. (9) of Shao and d'Enterria, *gamma-UPC*, JHEP **09** (2022)
 248. The point-source spectrum follows Bertulani and Baur, Phys. Rep. **163** (1988) 299.
+Cahn and Jackson, Phys. Rev. D **42** (1990) 3690, separate the black-disk luminosity into
+the factorized single-source contribution and an excluded-overlap correction.
 -/
 
 public section
@@ -87,16 +90,5 @@ theorem tendsto_mul_twoPhotonLuminosityMassRapidity_div_log_sq {P : Space 2 → 
   -- The luminosities in the two coordinates differ by the Jacobian `W / 2`.
   simp only [L, energy₁, energy₂]
   ring
-
-/-- For black-disk survival at fixed rapidity and with positive radial cuts and Lorentz factors,
-`W * L / (log W)²` tends to
-`8 Z₁² Z₂² α² / π²` as `W → 0⁺`, where `L` is the mass–rapidity luminosity. -/
-theorem tendsto_mul_twoPhotonLuminosityMassRapidity_blackDiskSurvival_div_log_sq {D : ℝ}
-    (hs : 0 < s.gamma) (ht : 0 < t.gamma) (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (y : ℝ) :
-    Tendsto (fun W ↦ W * twoPhotonLuminosityMassRapidity s t α R₁ R₂
-      (blackDiskSurvival D) (W, y) / (log W) ^ 2) (𝓝[>] 0)
-      (𝓝 (8 * s.charge ^ 2 * t.charge ^ 2 * α ^ 2 / π ^ 2)) :=
-  tendsto_mul_twoPhotonLuminosityMassRapidity_div_log_sq hs ht hR₁ hR₂
-    (integrable_one_sub_blackDiskSurvival D) y
 
 end EpsilonEridani.QFT.Scattering.Photoproduction
