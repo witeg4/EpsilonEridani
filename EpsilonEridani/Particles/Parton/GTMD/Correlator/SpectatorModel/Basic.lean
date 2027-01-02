@@ -9,8 +9,8 @@ public import EpsilonEridani.Mathematics.Gaussian
 public import EpsilonEridani.Mathematics.MeasureTheory.Function.Lp.PhaseMul
 public import EpsilonEridani.Particles.Parton.GTMD.Correlator.PositiveDefinite
 public import EpsilonEridani.Relativity.LightConeBasis
-import EpsilonEridani.Mathematics.Analysis.Complex.CircleExtensions
 import TauCeti.Analysis.SpecialFunctions.Sqrt
+public import EpsilonEridani.Mathematics.Analysis.SpecialFunctions.Sqrt.Extensions
 
 /-!
 # A spectator model with a staple-shaped gauge link
@@ -48,9 +48,9 @@ proves the Lorenz condition in `GTMD.SpectatorModel.divergence_gaugePotential`.
   `GTMD.SpectatorModel.isAsymptoticallyFlat_stapleFuture`,
   `GTMD.SpectatorModel.isCutoffLimit_stapleFuture`: the three hypotheses.
 * `GTMD.SpectatorModel.tendsto_correlator`: the limit of the correlator.
-* `GTMD.SpectatorModel.eventually_re_correlator_diagonal_lt_re_correlator_zero` proves
-  that the real part of the diagonal correlator is eventually smaller than at `q = 0` when
-  the diagonal amplitude is nonzero and the shift increases the squared transverse distance.
+* `GTMD.SpectatorModel.eventually_re_correlator_lt_re_correlator_zero` proves
+  that the real part of the correlator is eventually smaller than at `q = 0` when
+  the real spin weight is positive and the shift increases the squared transverse distance.
 
 ## References
 
@@ -71,20 +71,37 @@ open scoped InnerProductSpace ComplexConjugate Matrix
 /-! ### The gauge link -/
 
 /-- The light-cone profile `t / √(1 + t²)` of the gauge potential, which tends to `±1` at `±∞`. -/
-def potential (t : ℝ) : ℝ := t / √(1 + t ^ 2)
+def potentialProfile (t : ℝ) : ℝ := t / √(1 + t ^ 2)
 
-theorem potential_def (t : ℝ) : potential t = t / √(1 + t ^ 2) := (rfl)
+theorem potentialProfile_def (t : ℝ) : potentialProfile t = t / √(1 + t ^ 2) := (rfl)
+
+/-- The scalar potential profile is smooth. -/
+theorem contDiff_potentialProfile {n : WithTop ℕ∞} : ContDiff ℝ n potentialProfile :=
+  contDiff_id.div_sqrt_one_add_sq
+
+/-- The scalar potential profile tends to one at future light-cone infinity. -/
+theorem tendsto_potentialProfile_atTop : Tendsto potentialProfile atTop (𝓝 1) :=
+  Real.tendsto_div_sqrt_one_add_sq_atTop
+
+/-- The scalar potential profile tends to minus one at past light-cone infinity. -/
+theorem tendsto_potentialProfile_atBot : Tendsto potentialProfile atBot (𝓝 (-1)) :=
+  Real.tendsto_div_sqrt_one_add_sq_atBot
+
+/-- The square-root primitive has derivative equal to the potential profile. -/
+theorem hasDerivAt_sqrt_one_add_sq_potentialProfile (t : ℝ) :
+    HasDerivAt (fun x : ℝ => √(1 + x ^ 2)) (potentialProfile t) t :=
+  Real.hasDerivAt_sqrt_one_add_sq t
 
 /-- The link of the potential centred at the light-cone position `s`. The divided difference of
 `√(1 + t²)` is written in its symmetric form, which is continuous at coinciding light-cone
 positions. -/
 private theorem ofSeparable_eq (q : Transverse) (s : ℝ) (a b : Lorentz.Vector) :
-    TMD.GaugeLink.ofSeparable (fun t => potential (t - s)) (fun t => √(1 + (t - s) ^ 2))
+    TMD.GaugeLink.ofSeparable (fun t => potentialProfile (t - s)) (fun t => √(1 + (t - s) ^ 2))
       (minkowskiAxis 2).minus (transverseForm q) a b = Circle.exp (-(⟪q, transversePart (b - a)⟫_ℝ *
       ((minusComponent a - s) + (minusComponent b - s)) /
         (√(1 + (minusComponent a - s) ^ 2) + √(1 + (minusComponent b - s) ^ 2)))) := by
   rw [TMD.GaugeLink.ofSeparable_apply]
-  simp only [minkowskiAxis_two_minus_eq_minusComponent, transverseForm_apply, potential]
+  simp only [minkowskiAxis_two_minus_eq_minusComponent, transverseForm_apply, potentialProfile]
   congr 2
   have ha := Real.sq_sqrt (show 0 ≤ 1 + (minusComponent a - s) ^ 2 by positivity)
   have hb := Real.sq_sqrt (show 0 ≤ 1 + (minusComponent b - s) ^ 2 by positivity)
@@ -127,7 +144,7 @@ theorem gaugeLink_apply (q : Transverse) (a b : Lorentz.Vector) (s : ℝ × Tran
 theorem gaugeLink_apply_eq_ofSeparable (q : Transverse) (a b : Lorentz.Vector)
     (s : ℝ × Transverse) :
     gaugeLink q a b s =
-      TMD.GaugeLink.ofSeparable (fun t => potential (t - s.1))
+      TMD.GaugeLink.ofSeparable (fun t => potentialProfile (t - s.1))
         (fun t => √(1 + (t - s.1) ^ 2)) (minkowskiAxis 2).minus (transverseForm q) a b := by
   rw [gaugeLink_apply]
   exact (ofSeparable_eq q s.1 a b).symm
@@ -153,11 +170,11 @@ theorem gaugeLink_zero_apply (a b : Lorentz.Vector) : gaugeLink 0 a b = 1 := by
 
 private theorem pathLink_gaugeLink_apply (q : Transverse) (l : List Lorentz.Vector)
     (s : ℝ × Transverse) :
-    (gaugeLink q).pathLink l s = (TMD.GaugeLink.ofSeparable (fun t => potential (t - s.1))
+    (gaugeLink q).pathLink l s = (TMD.GaugeLink.ofSeparable (fun t => potentialProfile (t - s.1))
       (fun t => √(1 + (t - s.1) ^ 2)) (minkowskiAxis 2).minus (transverseForm q)).pathLink l := by
   -- Evaluation at the position of the spectator is a homomorphism of the gauge group.
   have h := (gaugeLink q).pathLink_map_hom (TMD.GaugeLink.ofSeparable
-    (fun t => potential (t - s.1)) (fun t => √(1 + (t - s.1) ^ 2)) (minkowskiAxis 2).minus
+    (fun t => potentialProfile (t - s.1)) (fun t => √(1 + (t - s.1) ^ 2)) (minkowskiAxis 2).minus
     (transverseForm q)) id (FunLike.evalMonoidHom C(ℝ × Transverse, Circle) s)
     (fun a b => by simp only [id_eq, FunLike.evalMonoidHom_apply,
       gaugeLink_apply_eq_ofSeparable]) l
@@ -395,23 +412,11 @@ theorem transverseLinkAtFutureInfinity_apply (q zT : Transverse) :
   simp only [transverseLinkAtFutureInfinity, AddChar.compAddMonoidHom_apply,
     Real.probChar_apply', LinearMap.toAddMonoidHom_coe, LinearMap.neg_apply, innerₗ_apply_apply]
 
-/-- Adding transverse displacements multiplies their limiting links. -/
-theorem transverseLinkAtFutureInfinity_add (q zT wT : Transverse) :
-    transverseLinkAtFutureInfinity q (zT + wT) =
-      transverseLinkAtFutureInfinity q zT * transverseLinkAtFutureInfinity q wT := by
-  exact (transverseLinkAtFutureInfinity q).map_add_eq_mul zT wT
-
 /-- The limiting link for zero transverse potential is trivial. -/
 @[simp]
 theorem transverseLinkAtFutureInfinity_zero_left (zT : Transverse) :
     transverseLinkAtFutureInfinity 0 zT = 1 := by
   simp [transverseLinkAtFutureInfinity_apply]
-
-/-- Reversing the transverse displacement inverts the limiting link. -/
-@[simp]
-theorem transverseLinkAtFutureInfinity_neg (q zT : Transverse) :
-    transverseLinkAtFutureInfinity q (-zT) = (transverseLinkAtFutureInfinity q zT)⁻¹ := by
-  exact (transverseLinkAtFutureInfinity q).map_neg_eq_inv zT
 
 /-- As the cutoff of the legs is removed, the link along the future-pointing staple from `a` to `b`
 tends to the phase `exp(-i q · (b_T - a_T))`, for every position of the spectator. -/
@@ -421,10 +426,10 @@ theorem tendsto_pathLink_cutoffPath_stapleFuture_gaugeLink (q : Transverse) (a b
       (TMD.LinkPath.stapleFuture.cutoffPath (ofLightFront 0 1 0) Λ a b) s) atTop
       (𝓝 (transverseLinkAtFutureInfinity q (transversePart (b - a)))) := by
   have h := TMD.LinkPath.tendsto_pathLink_cutoffPath_stapleFuture_ofSeparable
-    (n := ofLightFront 0 1 0) (φ := fun t => potential (t - s.1))
+    (n := ofLightFront 0 1 0) (φ := fun t => potentialProfile (t - s.1))
     (Ψ := fun t => √(1 + (t - s.1) ^ 2)) (f := (minkowskiAxis 2).minus) (g := transverseForm q)
-    (fun t => (Real.hasDerivAt_sqrt_one_add_sq (t - s.1)).comp_sub_const t s.1)
-    (Real.tendsto_div_sqrt_one_add_sq_atTop.comp
+    (fun t => (hasDerivAt_sqrt_one_add_sq_potentialProfile (t - s.1)).comp_sub_const t s.1)
+    (tendsto_potentialProfile_atTop.comp
       (tendsto_atTop_add_const_right _ (-s.1) tendsto_id)) (by simp) (by simp) a b
   simp only [pathLink_gaugeLink_apply, transverseLinkAtFutureInfinity_apply]
   rwa [mul_one, transverseForm_apply] at h
@@ -443,7 +448,7 @@ theorem isAsymptoticallyFlat_stapleFuture (q : Transverse) (S : Set Lorentz.Vect
   congr 1
   ext1 s
   simp only [u, mul_apply, one_apply, ContinuousMap.const_apply,
-    ← transverseLinkAtFutureInfinity_add, ← transversePart_add]
+    ← AddChar.map_add_eq_mul, ← transversePart_add]
   rw [show (b - a) + (c - b) + (a - c) = 0 by abel, transversePart_zero,
     AddChar.map_zero_eq_one]
 
@@ -489,6 +494,23 @@ theorem tendsto_stapleLink (q : Transverse) (z s : ℝ × Transverse) :
     (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)) s
   simp only [stapleLink_def]
   rwa [transversePart_ofLightFront_sub_half z.1 z.2] at h
+
+/-- The straight rung is the staple link at zero longitudinal separation. -/
+theorem gaugeLink_atMinusCutoff_eq_stapleLink (q : Transverse) (Λ : ℝ)
+    (zT : Transverse) :
+    gaugeLink q (ofLightFront 0 Λ (-((2 : ℝ)⁻¹ • zT)))
+      (ofLightFront 0 Λ ((2 : ℝ)⁻¹ • zT)) = stapleLink q Λ (0, zT) := by
+  have hshift (kT : Transverse) :
+      ofLightFront 0 0 kT + Λ • ofLightFront 0 1 0 = ofLightFront 0 Λ kT := by
+    simpa only [sub_zero] using ofLightFront_add_smul_minus 0 0 Λ kT
+  simpa only [zero_div, neg_zero, hshift] using (stapleLink_eq_gaugeLink q Λ (0, zT)).symm
+
+/-- At each spectator position, the Wilson link along the transverse segment at common minus
+coordinate `Λ` tends to the model's transverse link at infinity. -/
+theorem tendsto_gaugeLink_apply_atMinusCutoff (q zT : Transverse) (s : ℝ × Transverse) :
+    Tendsto (fun Λ => gaugeLink q (ofLightFront 0 Λ (-((2 : ℝ)⁻¹ • zT)))
+      (ofLightFront 0 Λ ((2 : ℝ)⁻¹ • zT)) s) atTop (𝓝 (transverseLinkAtFutureInfinity q zT)) := by
+  simpa only [gaugeLink_atMinusCutoff_eq_stapleLink] using tendsto_stapleLink q (0, zT) s
 
 /-- The matrix-unit spectator profile with a supplied value of the gauge link. -/
 private def stapleProfile (p : Lorentz.Vector) (u : ι × Fin 4 → E)
@@ -724,6 +746,15 @@ theorem momentumDensity_lt_momentumDensity_zero_iff (q : Transverse) (p : Lorent
     mul_lt_mul_iff_right₀ (pow_pos Real.pi_pos _), Real.exp_lt_exp]
   constructor <;> intro h <;> linarith
 
+/-- The shift changes the Gaussian precisely when it changes the squared transverse distance. -/
+theorem momentumDensity_ne_momentumDensity_zero_iff (q : Transverse) (p : Lorentz.Vector)
+    (x : ℝ) (kT : Transverse) :
+    momentumDensity q p x kT ≠ momentumDensity 0 p x kT ↔
+      ‖kT - transversePart p‖ ^ 2 ≠ ‖kT - transversePart p + q‖ ^ 2 := by
+  simp only [ne_eq, momentumDensity_def, prodGaussian_apply, add_zero,
+    mul_right_inj' (pow_pos Real.pi_pos _).ne', Real.exp_eq_exp]
+  constructor <;> intro h heq <;> apply h <;> linarith
+
 /-- A nonzero link parameter strictly lowers the momentum density at the target's transverse
 momentum. -/
 theorem momentumDensity_lt_momentumDensity_zero_at_transversePart {q : Transverse} (hq : q ≠ 0)
@@ -798,81 +829,112 @@ theorem quarkLightFrontProfile_gaugeLink_zero [DecidableEq ι] (p : Lorentz.Vect
 
 /-- At parameter zero, the equal-leg-length correlator is independent of the cutoff. -/
 @[simp]
-theorem correlator_zero_cutoff [DecidableEq ι] (p : Lorentz.Vector) (u : ι × Fin 4 → E)
+theorem correlator_zero [DecidableEq ι] (p : Lorentz.Vector) (u : ι × Fin 4 → E)
     (A : Module.End ℂ Dirac) (Λ : ℝ) (α β : ι) (x : ℝ) (kT : Transverse) :
     correlator 0 p u A Λ α β x kT = correlator 0 p u A 0 α β x kT := by
   simp only [correlator_def, regularQuarkCorrelator_forward, quarkLightFrontProfile_gaugeLink_zero]
+
+/-- The amplitude weight of a spin insertion between two target states. -/
+def spinWeight (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι) : ℂ :=
+  ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j * ⟪u (α, i), u (β, j)⟫_ℂ
+
+omit [Fintype ι] in
+theorem spinWeight_def (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι) :
+    spinWeight u A α β =
+      ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j * ⟪u (α, i), u (β, j)⟫_ℂ := (rfl)
+
+omit [Fintype ι] in
+/-- A matrix unit selects the corresponding inner product between the spectator amplitudes. -/
+@[simp]
+theorem spinWeight_end (u : ι × Fin 4 → E) (α β : ι) (i j : Fin 4) :
+    spinWeight u E[i,j] α β = ⟪u (α, i), u (β, j)⟫_ℂ := by
+  simp [spinWeight_def, Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single,
+    Matrix.single_apply, ite_and]
+
+omit [Fintype ι] in
+/-- Spin weights are additive in the insertion. -/
+theorem spinWeight_add (u : ι × Fin 4 → E) (A B : Module.End ℂ Dirac) (α β : ι) :
+    spinWeight u (A + B) α β = spinWeight u A α β + spinWeight u B α β := by
+  simp [spinWeight_def, add_mul, Finset.sum_add_distrib]
+
+omit [Fintype ι] in
+/-- Spin weights are homogeneous in the insertion. -/
+theorem spinWeight_smul (u : ι × Fin 4 → E) (c : ℂ) (A : Module.End ℂ Dirac) (α β : ι) :
+    spinWeight u (c • A) α β = c * spinWeight u A α β := by
+  simp [spinWeight_def, Finset.mul_sum, mul_assoc]
+
+omit [Fintype ι] in
+/-- The density factors out of the spin sum. -/
+theorem sum_toMatrix_mul_momentumDensity (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι) (x : ℝ) (kT : Transverse) :
+    (∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
+        (momentumDensity q p x kT * ⟪u (α, i), u (β, j)⟫_ℂ)) =
+      (momentumDensity q p x kT : ℂ) * spinWeight u A α β := by
+  simp only [spinWeight_def, Finset.mul_sum, mul_left_comm _ (momentumDensity q p x kT : ℂ)]
 
 /-- The limit of the correlator as the cutoff of the staple is removed. -/
 theorem tendsto_correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
     (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι) (x : ℝ) (kT : Transverse) :
     Tendsto (fun Λ => correlator q p u A Λ α β x kT) atTop (𝓝 ((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
-      ∑ i, ∑ j, LinearMap.toMatrix chiralBasis chiralBasis A i j *
-        (momentumDensity q p x kT * ⟪u (α, i), u (β, j)⟫_ℂ))) := by
+      (momentumDensity q p x kT * spinWeight u A α β))) := by
   have h := (isCutoffLimit_stapleFuture q p u ()).tendsto_regularQuarkCorrelator A α β x kT
   simp only [lightFrontFourier_limitProfile] at h
-  simpa only [correlator_def] using h
+  simpa only [correlator_def, sum_toMatrix_mul_momentumDensity] using h
 
 omit [Fintype ι] in
-/-- The real part of the normalized diagonal limit is the momentum density times the squared
-spectator amplitude with the same normalization. -/
-theorem re_sum_toMatrix_end_mul_momentumDensity (q : Transverse) (p : Lorentz.Vector)
-    (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (x : ℝ) (kT : Transverse) :
+/-- The real part of the normalized limit factors into the density and the real spin weight. -/
+theorem re_mul_momentumDensity_spinWeight (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι) (x : ℝ) (kT : Transverse) :
     (((16 * (Real.pi : ℂ) ^ 3)⁻¹ *
-      ∑ j, ∑ k, LinearMap.toMatrix chiralBasis chiralBasis (chiralBasis.end (i, i)) j k *
-        (momentumDensity q p x kT * ⟪u (α, j), u (α, k)⟫_ℂ)) : ℂ).re =
-      (16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * ‖u (α, i)‖ ^ 2) := by
-  simp [Module.Basis.end_apply, LinearMap.toMatrix_toLin, Matrix.stdBasis_eq_single,
-    Matrix.single_apply, ite_and, inner_self_eq_norm_sq_to_K, ← Complex.ofReal_mul,
-    ← Complex.ofReal_inv, ← Complex.ofReal_pow]
+      (momentumDensity q p x kT * spinWeight u A α β)) : ℂ).re =
+      (16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * (spinWeight u A α β).re) := by
+  have hNorm : (16 * (Real.pi : ℂ) ^ 3)⁻¹ = Complex.ofReal ((16 * Real.pi ^ 3)⁻¹) := by
+    push_cast
+    norm_num
+  rw [hNorm]
+  simp only [Complex.mul_re, Complex.ofReal_re, Complex.ofReal_im, zero_mul, sub_zero]
 
-/-- As the cutoff tends to infinity, the real part for chiral index `i` and equal bra and ket
-target index `α` tends to the normalized momentum density times the squared spectator amplitude. -/
-theorem tendsto_re_correlator_diagonal [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
-    (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (x : ℝ) (kT : Transverse) :
-    Tendsto (fun Λ => (correlator q p u (chiralBasis.end (i, i)) Λ α α x kT).re) atTop
-      (𝓝 ((16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * ‖u (α, i)‖ ^ 2))) := by
-  rw [← re_sum_toMatrix_end_mul_momentumDensity]
-  exact (Complex.continuous_re.tendsto _).comp
-    (tendsto_correlator q p u (chiralBasis.end (i, i)) α α x kT)
+/-- As the cutoff grows, the real part tends to the normalized density times the real spin
+weight of the insertion. -/
+theorem tendsto_re_correlator [DecidableEq ι] (q : Transverse) (p : Lorentz.Vector)
+    (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι) (x : ℝ) (kT : Transverse) :
+    Tendsto (fun Λ => (correlator q p u A Λ α β x kT).re) atTop
+      (𝓝 ((16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * (spinWeight u A α β).re))) := by
+  rw [← re_mul_momentumDensity_spinWeight]
+  exact (Complex.continuous_re.tendsto _).comp (tendsto_correlator q p u A α β x kT)
 
 omit [Fintype ι] [InnerProductSpace ℂ E] in
-/-- Increasing the squared transverse distance strictly decreases the diagonal limit for a
-nonzero spectator amplitude. -/
-theorem const_mul_momentumDensity_mul_norm_sq_lt_zero_param (q : Transverse) (p : Lorentz.Vector)
-    (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0)
-    (x : ℝ) (kT : Transverse)
+/-- Increasing the squared transverse distance strictly decreases the limit for a positive
+real spin weight. -/
+theorem const_mul_momentumDensity_mul_lt_of_norm_sq_lt (q : Transverse) (p : Lorentz.Vector)
+    (x : ℝ) (kT : Transverse) {c : ℝ} (hc : 0 < c)
     (hk : ‖kT - transversePart p‖ ^ 2 < ‖kT - transversePart p + q‖ ^ 2) :
-    (16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * ‖u (α, i)‖ ^ 2) <
-      (16 * Real.pi ^ 3)⁻¹ * (momentumDensity 0 p x kT * ‖u (α, i)‖ ^ 2) := by
+    (16 * Real.pi ^ 3)⁻¹ * (momentumDensity q p x kT * c) <
+      (16 * Real.pi ^ 3)⁻¹ * (momentumDensity 0 p x kT * c) := by
   have hDensity := (momentumDensity_lt_momentumDensity_zero_iff q p x kT).2 hk
-  exact mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_right hDensity (sq_pos_of_ne_zero
-    (norm_ne_zero_iff.mpr hu))) (by positivity)
+  exact mul_lt_mul_of_pos_left (mul_lt_mul_of_pos_right hDensity hc) (by positivity)
 
-/-- If the shift increases the squared transverse distance and `u (α, i) ≠ 0`, the real part of
-the equal-leg-length diagonal correlator is strictly smaller than at parameter zero for all
-sufficiently large cutoffs. -/
-theorem eventually_re_correlator_diagonal_lt_re_correlator_zero [DecidableEq ι] (q : Transverse)
-    (p : Lorentz.Vector) (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0)
-    (x : ℝ) (kT : Transverse)
+/-- If the shift increases the squared transverse distance and the real spin weight is positive,
+the real part of the correlator is strictly smaller than at parameter zero for all sufficiently
+large cutoffs. -/
+theorem eventually_re_correlator_lt_re_correlator_zero [DecidableEq ι] (q : Transverse)
+    (p : Lorentz.Vector) (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι)
+    (hc : 0 < (spinWeight u A α β).re) (x : ℝ) (kT : Transverse)
     (hk : ‖kT - transversePart p‖ ^ 2 < ‖kT - transversePart p + q‖ ^ 2) :
-    ∀ᶠ Λ in atTop,
-      (correlator q p u (chiralBasis.end (i, i)) Λ α α x kT).re <
-        (correlator 0 p u (chiralBasis.end (i, i)) Λ α α x kT).re := by
-  exact (tendsto_re_correlator_diagonal q p u α i x kT).eventually_lt
-    (tendsto_re_correlator_diagonal 0 p u α i x kT)
-    (const_mul_momentumDensity_mul_norm_sq_lt_zero_param q p u α i hu x kT hk)
+    ∀ᶠ Λ in atTop, (correlator q p u A Λ α β x kT).re < (correlator 0 p u A Λ α β x kT).re :=
+  (tendsto_re_correlator q p u A α β x kT).eventually_lt
+    (tendsto_re_correlator 0 p u A α β x kT)
+    (const_mul_momentumDensity_mul_lt_of_norm_sq_lt q p x kT hc hk)
 
-/-- At the target's transverse momentum, the equal-leg-length diagonal correlator has strictly
-smaller real part at `q` than at zero for all sufficiently large cutoffs if `q ≠ 0` and
-`u (α, i) ≠ 0`. -/
-theorem eventually_re_correlator_diagonal_lt_re_correlator_zero_at_transversePart
+/-- At the target transverse momentum, the strict comparison holds for every nonzero shift
+if the real spin weight is positive. -/
+theorem eventually_re_correlator_lt_re_correlator_zero_at_transversePart
     [DecidableEq ι] {q : Transverse} (hq : q ≠ 0)
-    (p : Lorentz.Vector) (u : ι × Fin 4 → E) (α : ι) (i : Fin 4) (hu : u (α, i) ≠ 0) (x : ℝ) :
-    ∀ᶠ Λ in atTop,
-      (correlator q p u (chiralBasis.end (i, i)) Λ α α x (transversePart p)).re <
-        (correlator 0 p u (chiralBasis.end (i, i)) Λ α α x (transversePart p)).re :=
-  eventually_re_correlator_diagonal_lt_re_correlator_zero q p u α i hu x (transversePart p)
+    (p : Lorentz.Vector) (u : ι × Fin 4 → E) (A : Module.End ℂ Dirac) (α β : ι)
+    (hc : 0 < (spinWeight u A α β).re) (x : ℝ) :
+    ∀ᶠ Λ in atTop, (correlator q p u A Λ α β x (transversePart p)).re <
+      (correlator 0 p u A Λ α β x (transversePart p)).re :=
+  eventually_re_correlator_lt_re_correlator_zero q p u A α β hc x (transversePart p)
     (by simpa using sq_pos_of_ne_zero (norm_ne_zero_iff.mpr hq))
 
 end EpsilonEridani.Particles.Parton.GTMD.SpectatorModel

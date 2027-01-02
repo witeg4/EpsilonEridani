@@ -269,8 +269,9 @@ theorem LeadingTwistTMD.posSemidef_spinDensityMatrix_iff_exists_spectatorModel
     rw [hD, LeadingTwistProjection.trace_kronecker_mul_spinDensityMatrix, Complex.ofReal_mul,
       Complex.ofReal_ofNat] at htr
     rw [← mul_left_cancel₀ two_ne_zero htr]
-    exact tendsto_finsetSum _ fun s _ => tendsto_finsetSum _ fun s' _ =>
-      (SpectatorModel.tendsto_correlator q p _ (P.spinInsertion t) s' s x kT).const_mul _
+    simpa only [← SpectatorModel.sum_toMatrix_mul_momentumDensity, Q, Matrix.of_apply] using
+      (tendsto_finsetSum Finset.univ fun s _ => tendsto_finsetSum Finset.univ fun s' _ =>
+        (SpectatorModel.tendsto_correlator q p _ (P.spinInsertion t) s' s x kT).const_mul _)
   · simp only [SpectatorModel.correlator_def] at hu
     exact posSemidef_spinDensityMatrix_of_isCutoffLimit
       (SpectatorModel.isCutoffLimit_stapleFuture q p u ())

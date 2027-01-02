@@ -216,6 +216,12 @@ instance : SMul (V → G) (GaugeLink V G) where
 theorem smul_apply (Ω : V → G) (W : GaugeLink V G) (x y : V) :
     (Ω • W) x y = Ω x * W x y * (Ω y)⁻¹ := (rfl)
 
+/-- The product of two transformed links retains gauge factors at their inner endpoints. -/
+theorem smul_apply_mul_smul_apply (Ω : V → G) (W : GaugeLink V G) (x c d y : V) :
+    (Ω • W) x c * (Ω • W) d y =
+      Ω x * (W x c * ((Ω c)⁻¹ * Ω d) * W d y) * (Ω y)⁻¹ := by
+  simp only [smul_apply, mul_assoc]
+
 /-- Transport by a transformed link cancels the gauge transformation at its source,
 leaving the gauge transformation at its destination. This simp rule fires before
 `smul_apply` expands the transformed link. -/
@@ -254,11 +260,16 @@ theorem pathLink_cons_cons (W : GaugeLink V G) (x y : V) (l : List V) :
     W.pathLink (x :: y :: l) = W x y * W.pathLink (y :: l) := by
   rw [pathLink]
 
-/-- A path with four collinear corners has the straight link between its endpoints. -/
-theorem pathLink_four_collinear (W : GaugeLink V G) (x n : V) (a b c : ℝ) :
-    W.pathLink [x, x + a • n, x + b • n, x + c • n] = W x (x + c • n) := by
-  simp only [pathLink_cons_cons, pathLink_singleton, mul_one, W.apply_add_smul_add_smul x n]
-  group
+/-- A path with collinear corners has the straight link between its endpoints. -/
+theorem pathLink_collinear (W : GaugeLink V G) (x n : V) (a : ℝ) (ts : List ℝ) :
+    W.pathLink ((x + a • n) :: ts.map (fun t => x + t • n)) =
+      W (x + a • n) (x + ts.getLastD a • n) := by
+  induction ts generalizing a with
+  | nil => simp
+  | cons b ts ih =>
+    have hLast : (b :: ts).getLastD a = ts.getLastD b := by cases ts <;> rfl
+    simp only [List.map_cons, pathLink_cons_cons, ih, hLast, W.apply_add_smul_add_smul x n]
+    group
 
 /-- A map of the corners whose segment links are the images of the original segment links under
 a group homomorphism `θ` maps the link along the whole path by `θ`. An antiunitary symmetry such as

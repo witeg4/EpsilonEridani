@@ -7,7 +7,7 @@ module
 
 public import EpsilonEridani.Particles.Parton.GPD.Correlator
 public import EpsilonEridani.Particles.Parton.GTMD.Kinematics
-public import EpsilonEridani.Particles.Parton.TMD.LinkPath.AtCutoff
+public import EpsilonEridani.Particles.Parton.TMD.LinkPath.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Group.MeasureExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Group.IntegralExtensions
 import EpsilonEridani.Mathematics.MeasureTheory.Integral.Basic
@@ -28,13 +28,14 @@ at `z⁺ = 0`, with `k⁺ = x P⁺` for the average hadron momentum `P = (p + p'
 fields are transversely separated, the gauge link `𝒲` between them is not determined by its
 endpoints: it runs along a link path, the future-pointing staple, the past-pointing staple or the
 straight line of `TMD.LinkPath`, and the path is an explicit argument of the regular correlator.
-In `TMD.LinkPath.cutoffPath`, `Λ` is the common signed displacement along the legs.
-The separate `Module.Dual.staplePathAtCutoff` construction puts both far endpoints at the
+In `TMD.LinkPath.cutoffPath`, both far endpoints are displaced by `Λ • n` for `stapleFuture`
+and by `-Λ • n` for `staplePast`. The `straight` path ignores `Λ`.
+The separate `TMD.LinkPath.staplePathAtCutoff` construction puts both far endpoints at the
 coordinate `Λ` when `f n ≠ 0`, where `f` is the cutoff form and `n` is the leg direction.
-When `f n = 0`, both legs collapse. The spectator model proves limits of the link values and
-correlators,
-including `GTMD.SpectatorModel.tendsto_transverseLink_atMinusCutoff` and
-`GTMD.SpectatorModel.tendsto_correlatorAtMinusCutoff`.
+When `f n = 0`, both legs collapse.
+For the explicit spectator model and its common-minus-cutoff staple, the link limit
+`GTMD.SpectatorModel.tendsto_gaugeLink_apply_atMinusCutoff` is pointwise in the spectator
+position. Its correlator limit is `GTMD.SpectatorModel.tendsto_correlatorAtMinusCutoff`.
 
 The field-theoretic model is the one of `EpsilonEridani.Particles.Parton.GPD.Correlator`: the
 quark field maps external states to colour-valued Dirac spinors (`QuarkSpinor`), the spin
@@ -621,6 +622,20 @@ theorem quarkCorrelatorFourier_def (kPlus : ℝ) (kT : Transverse) (profile : �
     quarkCorrelatorFourier kPlus kT profile =
       (16 * (Real.pi : ℂ) ^ 3)⁻¹ * lightFrontFourier kPlus kT profile := (rfl)
 
+/-- The normalized Fourier transform depends only on the almost-everywhere profile. -/
+theorem quarkCorrelatorFourier_congr_ae (kPlus : ℝ) (kT : Transverse)
+    {φ φ' : ℝ × Transverse → ℂ} (h : φ =ᵐ[volume] φ') :
+    quarkCorrelatorFourier kPlus kT φ = quarkCorrelatorFourier kPlus kT φ' := by
+  simp only [quarkCorrelatorFourier_def, lightFrontFourier_congr_ae kPlus kT h]
+
+/-- Transverse linear isometries act on separation by the same change of variables as on
+momentum. -/
+theorem quarkCorrelatorFourier_comp_linearIsometry (R : Transverse ≃ₗᵢ[ℝ] Transverse)
+    (kPlus : ℝ) (kT : Transverse) (φ : ℝ × Transverse → ℂ) :
+    quarkCorrelatorFourier kPlus (R kT) φ =
+      quarkCorrelatorFourier kPlus kT (fun z => φ (z.1, R z.2)) := by
+  simp only [quarkCorrelatorFourier_def, lightFrontFourier_comp_linearIsometry]
+
 /-- Simultaneous gauge transformation of arbitrary endpoint links and quark fields preserves
 the normalized Fourier transform of the profile. -/
 theorem quarkCorrelatorFourier_quarkLightFrontProfileOfLink_mul_mul_inv (Ω : Lorentz.Vector → G)
@@ -634,25 +649,23 @@ theorem quarkCorrelatorFourier_quarkLightFrontProfileOfLink_mul_mul_inv (Ω : Lo
 
 /-- A simultaneous gauge transformation of the fields and the two leg links preserves
 their correlator when the far-endpoint gauge factors agree almost everywhere. -/
-theorem quarkCorrelatorFourier_quarkLightFrontProfileOfLink_legs_smul
-    (m : Module.Dual ℝ Lorentz.Vector) (n : Lorentz.Vector) (Λ : ℝ) (Ω : Lorentz.Vector → G)
+theorem quarkCorrelatorFourier_quarkLightFrontProfileOfLink_legs_smul_of_ae_eq
+    (e : Lorentz.Vector → Lorentz.Vector) (Ω : Lorentz.Vector → G)
     (v u : H) (kPlus : ℝ) (kT : Transverse)
     (hΩ : ∀ᵐ z : ℝ × Transverse,
-      Ω (m.cutoffEndpoint n Λ (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))) =
-        Ω (m.cutoffEndpoint n Λ (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)))) :
+      Ω (e (ofLightFront 0 (-(z.1 / 2)) (-((2 : ℝ)⁻¹ • z.2)))) =
+        Ω (e (ofLightFront 0 (z.1 / 2) ((2 : ℝ)⁻¹ • z.2)))) :
     quarkCorrelatorFourier kPlus kT
       (quarkLightFrontProfileOfLink ρ
         (fun f z => (LinearMap.llcomp ℂ _ _ _ (ρ (Ω z)).toLinearEquiv.toLinearMap).comp (ψ f z))
-        A f (fun a b => (Ω • W) a (m.cutoffEndpoint n Λ a) * (Ω • W) (m.cutoffEndpoint n Λ b) b)
+        A f (fun a b => (Ω • W) a (e a) * (Ω • W) (e b) b)
         v u) =
       quarkCorrelatorFourier kPlus kT
         (quarkLightFrontProfileOfLink ρ ψ A f
-          (fun a b => W a (m.cutoffEndpoint n Λ a) * W (m.cutoffEndpoint n Λ b) b) v u) := by
-  simp only [quarkCorrelatorFourier_def]
-  congr 1
-  apply lightFrontFourier_congr_ae
+          (fun a b => W a (e a) * W (e b) b) v u) := by
+  apply quarkCorrelatorFourier_congr_ae
   refine hΩ.mono fun z hz => ?_
-  simp only [quarkLightFrontProfileOfLink_def, TMD.LinkPath.staplePathAtCutoff_leg_mul_leg_smul,
+  simp only [quarkLightFrontProfileOfLink_def, TMD.GaugeLink.smul_apply_mul_smul_apply,
     hz, inv_mul_cancel, mul_one, GPD.quarkBilocalOfLink_mul_mul_inv]
 
 /-- Multiplying a profile by a constant multiplies its normalized Fourier transform. -/
@@ -670,10 +683,10 @@ theorem quarkCorrelatorFourier_finsetSum {ι : Type*} (kPlus : ℝ) (kT : Transv
   simp only [quarkCorrelatorFourier_def, lightFrontFourier_finsetSum kPlus kT s φ h, Finset.mul_sum]
 
 /-- The normalization can be factored out of a weighted sum of quark Fourier transforms. -/
-theorem sum_mul_quarkCorrelatorFourier {ι κ : Type*} [Fintype ι] [Fintype κ]
-    (kPlus : ℝ) (kT : Transverse) (c : ι → κ → ℂ) (φ : ι → κ → ℝ × Transverse → ℂ) :
-    (∑ i, ∑ j, c i j * quarkCorrelatorFourier kPlus kT (φ i j)) =
-      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∑ i, ∑ j, c i j * lightFrontFourier kPlus kT (φ i j) := by
+theorem sum_mul_quarkCorrelatorFourier {ι : Type*} (kPlus : ℝ) (kT : Transverse)
+    (s : Finset ι) (c : ι → ℂ) (φ : ι → ℝ × Transverse → ℂ) :
+    (∑ i ∈ s, c i * quarkCorrelatorFourier kPlus kT (φ i)) =
+      (16 * (Real.pi : ℂ) ^ 3)⁻¹ * ∑ i ∈ s, c i * lightFrontFourier kPlus kT (φ i) := by
   simp only [quarkCorrelatorFourier_def, Finset.mul_sum,
     mul_left_comm _ ((16 * (Real.pi : ℂ) ^ 3)⁻¹)]
 

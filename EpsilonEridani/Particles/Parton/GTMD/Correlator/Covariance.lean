@@ -199,9 +199,8 @@ theorem regularQuarkCorrelator_transverseIsometry
         (integrable_quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u h)
         x (R kT) =
       regularQuarkCorrelator W ρ ψ (chiralAdjoint S * (A * S)) f L Λ v u h x kT := by
-  simp only [regularQuarkCorrelator_def, quarkCorrelatorFourier_def,
-    lightFrontFourier_comp_linearIsometry, plusComponent_smul, plusComponent_add,
-    plusComponent_transverseIsometry,
+  simp only [regularQuarkCorrelator_def, quarkCorrelatorFourier_comp_linearIsometry,
+    plusComponent_smul, plusComponent_add, plusComponent_transverseIsometry,
     quarkLightFrontProfile_transverseIsometry ρ A f L R U S hW hψ hU Λ v u]
 
 /-- Transverse covariance holds entrywise for the helicity matrix, with the incoming and
