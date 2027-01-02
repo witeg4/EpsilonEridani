@@ -48,7 +48,7 @@ This is the `U` part of the combinatorial input to ultraviolet power counting in
 where the parameters of a nested family of subgraphs are scaled to zero. For simultaneous
 rescaling along `F`, the extracted monomial is `∏ j, t j ^ loopNumber (G.restrict (F j))`.
 The constant term after factoring is the sum of the monomials of the forests that span
-every restriction in the family.
+every restriction in the family. The sum is empty if no spanning forest spans every restriction.
 
 ## Main results
 
@@ -261,8 +261,9 @@ theorem aeval_pow_indicator_compl_mul_symanzikU {A : Type*} [CommSemiring A] [Al
 /-- For a graph with finitely many vertices and edges, rescaling along a family of edge sets
 extracts the loop-number monomial. The constant term of the quotient in the rescaling variables
 is the sum of the omitted-edge monomials of the forests that span every restriction in the
-family. The remainder `P` has zero constant term. Taking `x = X` retains the edge variables
-as polynomial coefficients, and taking a nested family gives simultaneous subgraph rescaling. -/
+family. This sum is empty if no spanning forest spans every restriction. The remainder `P` has
+zero constant term. Taking `x = X` retains the edge variables as polynomial coefficients, and
+taking a nested family gives simultaneous subgraph rescaling. -/
 theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     {ι : Type*} [Fintype ι] (F : ι → Set β) (x : β → R) :
     ∃ P : MvPolynomial ι R, constantCoeff P = 0 ∧
@@ -302,11 +303,14 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
   have heval (d : ι → ℕ) (c : R) :
       eval₂ f t (monomial (Finsupp.equivFunOnFinite.symm d) c) = f c * ∏ j, t j ^ d j := by
     simp only [eval₂_monomial, Finsupp.prod_pow, Finsupp.coe_equivFunOnFinite_symm]
+  have heval_prod (s : Finset β) :
+      eval scale (∏ e ∈ s, X e) = f (∏ e ∈ s, x e) * ∏ j, t j ^ ((s : Set β) ∩ F j).ncard := by
+    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, prod_rescalingFactor]
   have hvalue (T : Set β) :
       eval scale (∏ e ∈ edges T, X e) = eval₂ f t (monomial (degree T) (original T)) := by
     have hedges : (edges T : Set β) = E(G) \ T := Set.Finite.coe_toFinset _
-    simp only [map_prod, eval_X, scale, Finset.prod_mul_distrib, prod_rescalingFactor, hedges,
-      degree, heval, original]
+    rw [heval_prod, hedges]
+    simp only [degree, heval, original]
   calc
     eval scale (symanzikU A G) = ∑ T ∈ forests, eval₂ f t (monomial (degree T) (original T)) := by
       rw [symanzikU_eq_sum_prod, map_sum]
@@ -314,7 +318,8 @@ theorem exists_eval_symanzikU_rescalingFactor_eq_mul
     _ = eval₂ f t (monomial loops 1 * (C (∑ T ∈ forests with adapted T, original T) + P)) := by
       rw [← eval₂_sum, hfactor, hcoeff, hfilter]
     _ = _ := by
-      simp only [eval₂_mul, eval₂_add, eval₂_C, loops, heval, map_one, one_mul,
-        finsum_isSpanningForest_finprod_sdiff_eq_sum_filter, forests, adapted, original, edges]
+      rw [finsum_isSpanningForest_finprod_sdiff_eq_sum_filter]
+      simp only [eval₂_mul, eval₂_add, eval₂_C, loops, heval, map_one, one_mul]
+      rfl
 
 end EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals

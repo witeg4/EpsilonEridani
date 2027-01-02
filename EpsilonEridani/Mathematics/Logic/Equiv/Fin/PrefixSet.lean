@@ -36,6 +36,7 @@ theorem mem_prefixSet_iff (σ : Fin n ≃ S) {e : β} {j : Fin n} :
     e ∈ prefixSet σ j ↔ ∃ he : e ∈ S, σ.symm ⟨e, he⟩ ≤ j := by
   simp only [prefixSet, Subtype.coe_image, mem_ofPred_eq, Set.mem_image_equiv, Set.mem_Iic]
 
+/-- The prefix through `j` contains exactly the elements at indices `i ≤ j`, including `j`. -/
 @[simp]
 theorem apply_mem_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
     (σ i : β) ∈ prefixSet σ j ↔ i ≤ j := by
@@ -46,6 +47,7 @@ theorem apply_mem_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
 theorem prefixSet_subset (σ : Fin n ≃ S) (j : Fin n) : prefixSet σ j ⊆ S :=
   Subtype.coe_image_subset S _
 
+/-- One prefix is contained in another exactly when its endpoint comes at or before the other's. -/
 @[simp]
 theorem prefixSet_subset_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
     prefixSet σ i ⊆ prefixSet σ j ↔ i ≤ j := by
@@ -60,6 +62,7 @@ theorem prefixSet_subset_prefixSet_iff (σ : Fin n ≃ S) (i j : Fin n) :
 theorem prefixSet_monotone (σ : Fin n ≃ S) : Monotone (prefixSet σ) :=
   fun _ _ h => (prefixSet_subset_prefixSet_iff σ _ _).mpr h
 
+/-- The last prefix of a nonempty enumeration is the entire enumerated set. -/
 @[simp]
 theorem prefixSet_last {k : ℕ} (σ : Fin (k + 1) ≃ S) : prefixSet σ (Fin.last k) = S := by
   ext e

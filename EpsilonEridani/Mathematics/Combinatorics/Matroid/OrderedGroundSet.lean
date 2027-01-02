@@ -30,12 +30,12 @@ public section
 
 open Set
 
-namespace EpsilonEridani
+namespace Matroid
 
 /-- A finite bijective enumeration of the ground set has a unique base that meets every prefix
 in a basis of that prefix. -/
 theorem existsUnique_isBase_forall_isBasis'_inter_prefixSet
-    {β : Type*} {M : Matroid β} {S : Set β} {n : ℕ}
+    {β : Type*} {S : Set β} {n : ℕ} (M : Matroid β)
     (hS : M.E = S) (σ : Fin n ≃ S) :
     ∃! B, M.IsBase B ∧ ∀ j, M.IsBasis' (B ∩ σ.prefixSet j) (σ.prefixSet j) := by
   classical
@@ -65,4 +65,4 @@ theorem existsUnique_isBase_forall_isBasis'_inter_prefixSet
   obtain ⟨B, hB⟩ := M.exists_isMaxWeightBase w
   exact ⟨B, hmax.mp hB, fun B' hB' => (hmax.mpr hB').eq_of_injOn hB hinj⟩
 
-end EpsilonEridani
+end Matroid

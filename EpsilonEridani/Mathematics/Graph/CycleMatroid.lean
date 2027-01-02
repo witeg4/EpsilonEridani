@@ -180,7 +180,8 @@ theorem finite_setOf_isSpanningForest [Finite E(G)] : {F | G.IsSpanningForest F}
 
 /-- Convert the sum of omitted-edge products over spanning forests satisfying the predicate
 to a sum over the filtered finset of spanning forests. -/
-theorem finsum_isSpanningForest_finprod_sdiff_eq_sum_filter {R : Type*} [CommSemiring R]
+theorem finsum_isSpanningForest_finprod_sdiff_eq_sum_filter {R : Type*}
+    [AddCommMonoid R] [CommMonoid R]
     [Finite E(G)] (p : Set β → Prop) [DecidablePred p] (x : β → R) :
     ∑ᶠ T ∈ {T | G.IsSpanningForest T ∧ p T}, ∏ᶠ e ∈ E(G) \ T, x e =
       ∑ T ∈ (finite_setOf_isSpanningForest (G := G)).toFinset.filter p,
