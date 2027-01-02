@@ -295,8 +295,7 @@ theorem isEquivalent_photonFluxProfile_const_mul_nhdsGT_zero {c : ℝ} (hc : 0 <
     (fun ξ ↦ photonFluxProfile (c * ξ)) ~[𝓝[>] (0 : ℝ)] photonFluxProfile := by
   have hscale := TauCeti.tendsto_const_mul_nhdsGT_zero hc
   exact ((isEquivalent_photonFluxProfile_neg_log.comp_tendsto hscale).trans
-    ((isEquivalent_neg_log_const_mul_nhdsNE_zero hc.ne').mono
-      (nhdsWithin_mono _ fun _ hx ↦ ne_of_gt hx))).trans
+    ((isEquivalent_neg_log_const_mul_nhdsNE_zero hc.ne').mono (nhdsGT_le_nhdsNE 0))).trans
     isEquivalent_photonFluxProfile_neg_log.symm
 
 end Flux

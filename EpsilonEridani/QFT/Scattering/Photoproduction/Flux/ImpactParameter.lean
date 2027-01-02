@@ -194,16 +194,17 @@ times `Z² |α| / π²`. Both sides vanish at zero separation under Lean's conve
 theorem abs_mul_photonFluxImpact_le_div_sq :
     |k * s.photonFluxImpact α bSep k| ≤ s.charge ^ 2 * |α| / π ^ 2 / bSep ^ 2 := by
   have harg : k * bSep / s.gamma = (k / s.gamma) * bSep := by ring
+  have hflux : k * s.photonFluxImpact α bSep k =
+      s.charge ^ 2 * α / π ^ 2 * ((k / s.gamma) ^ 2 * besselK 1 ((k / s.gamma) * bSep) ^ 2) := by
+    rw [photonFluxImpact_eq_mul_besselK_one_sq, harg]
+    ring
+  have hkernel : 0 ≤ (k / s.gamma) ^ 2 * besselK 1 ((k / s.gamma) * bSep) ^ 2 := by positivity
   calc
     |k * s.photonFluxImpact α bSep k| =
         s.charge ^ 2 * |α| / π ^ 2 *
           ((k / s.gamma) ^ 2 * besselK 1 ((k / s.gamma) * bSep) ^ 2) := by
-      rw [photonFluxImpact_eq_mul_besselK_one_sq, harg]
-      simp only [abs_mul, abs_div, abs_pow, sq_abs]
-      simp only [div_eq_mul_inv, mul_inv_rev]
-      ring_nf
-      rw [sq_abs]
-      ring
+      rw [hflux, abs_mul, abs_of_nonneg hkernel, abs_div, abs_mul,
+        abs_of_nonneg (sq_nonneg s.charge), abs_of_nonneg (sq_nonneg π)]
     _ ≤ _ := by
       rw [div_eq_mul_one_div (s.charge ^ 2 * |α| / π ^ 2)]
       exact mul_le_mul_of_nonneg_left (mul_besselK_sq_le_one_div_sq (ν := 1) le_rfl (by simp))

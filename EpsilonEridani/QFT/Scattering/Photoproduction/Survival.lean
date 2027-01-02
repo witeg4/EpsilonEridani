@@ -250,14 +250,14 @@ cut excludes no points. -/
 @[simp]
 theorem integral_one_sub_blackDiskSurvival (D : ℝ) :
     ∫ b, 1 - blackDiskSurvival D b = π * (max D 0) ^ 2 := by
-  calc
-    _ = ∫ b, (closedBall (0 : Space 2) D).indicator (1 : Space 2 → ℝ) b :=
-      congrArg (fun f : Space 2 → ℝ ↦ ∫ b, f b) (one_sub_blackDiskSurvival D)
-    _ = _ := by
-      rw [integral_indicator_one isClosed_closedBall.measurableSet]
-      rcases le_or_gt 0 D with hD | hD
-      · rw [max_eq_left hD, Space.volume_real_closedBall_two _ hD]
-      · simp [max_eq_right hD.le, closedBall_of_neg hD]
+  have h (b : Space 2) :
+      1 - blackDiskSurvival D b = (closedBall (0 : Space 2) D).indicator 1 b := by
+    simpa only [Pi.sub_apply, Pi.one_apply] using congrFun (one_sub_blackDiskSurvival D) b
+  simp_rw [h]
+  rw [integral_indicator_one isClosed_closedBall.measurableSet]
+  rcases le_or_gt 0 D with hD | hD
+  · rw [max_eq_left hD, Space.volume_real_closedBall_two _ hD]
+  · simp [max_eq_right hD.le, closedBall_of_neg hD]
 
 /-- The pointwise bound on the difference between the survival factor and the black disk whose
 integral over the transverse plane is
