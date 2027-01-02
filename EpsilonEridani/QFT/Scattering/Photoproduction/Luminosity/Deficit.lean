@@ -139,8 +139,7 @@ private theorem integrable_and_integral_displacementRadialTailSum
   ring
 
 private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
-    {g : Space 2 → ℝ} (hk₁ : k₁ ≠ 0) (hk₂ : k₂ ≠ 0)
-    (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
+    {g : Space 2 → ℝ} (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
     IntegrableOn (fun b : Space 2 × Space 2 ↦
       s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * g (b.1 - b.2))
       ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}) ∧
@@ -179,8 +178,11 @@ private theorem integrableOn_and_abs_mul_twoPhotonLuminosity_le
     hmajor.integrableOn.mono' (((hm₁.mul hm₂).aestronglyMeasurable.mul hm).const_mul _).restrict
       (by simpa only [Real.norm_eq_abs] using hbound)
   constructor
-  · have hk : k₁ * k₂ ≠ 0 := mul_ne_zero hk₁ hk₂
-    exact (integrable_const_mul_iff (IsUnit.mk0 _ hk) _).1 hH
+  · rcases eq_or_ne k₁ 0 with rfl | hk₁
+    · simp [photonFluxImpact_def]
+    rcases eq_or_ne k₂ 0 with rfl | hk₂
+    · simp [photonFluxImpact_def]
+    exact (integrable_const_mul_iff (IsUnit.mk0 _ (mul_ne_zero hk₁ hk₂)) _).1 hH
   rw [twoPhotonLuminosity_def, ← integral_const_mul]
   calc
     |∫ b in U, H b| ≤ ∫ b in U, C / 2 * displacementRadialTailSum R₁ R₂ g b := by
@@ -203,12 +205,8 @@ theorem integrableOn_twoPhotonLuminosity_integrand_of_integrable {g : Space 2 �
     (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
     IntegrableOn (fun b : Space 2 × Space 2 ↦
       s.photonFluxImpact α ‖b.1‖ k₁ * t.photonFluxImpact α ‖b.2‖ k₂ * g (b.1 - b.2))
-      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}) := by
-  rcases eq_or_ne k₁ 0 with rfl | hk₁
-  · simp [photonFluxImpact_def]
-  rcases eq_or_ne k₂ 0 with rfl | hk₂
-  · simp [photonFluxImpact_def]
-  exact (integrableOn_and_abs_mul_twoPhotonLuminosity_le hk₁ hk₂ hR₁ hR₂ hg).1
+      ({b : Space 2 | R₁ < ‖b‖} ×ˢ {b : Space 2 | R₂ < ‖b‖}) :=
+  (integrableOn_and_abs_mul_twoPhotonLuminosity_le hR₁ hR₂ hg).1
 
 /-- At positive radial cuts, the magnitude of the energy-weighted luminosity for an integrable
 separation weight is bounded uniformly in both energies by the integral of the absolute weight
@@ -217,14 +215,8 @@ theorem abs_mul_twoPhotonLuminosity_le_of_integrable {g : Space 2 → ℝ}
     (hR₁ : 0 < R₁) (hR₂ : 0 < R₂) (hg : Integrable g) :
     |k₁ * k₂ * twoPhotonLuminosity s t α R₁ R₂ g k₁ k₂| ≤
       (s.charge ^ 2 * |α| / π ^ 2) * (t.charge ^ 2 * |α| / π ^ 2) *
-        ((∫ b, |g b|) * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2) := by
-  rcases eq_or_ne k₁ 0 with rfl | hk₁
-  · simp only [zero_mul, abs_zero]
-    positivity
-  rcases eq_or_ne k₂ 0 with rfl | hk₂
-  · simp only [mul_zero, zero_mul, abs_zero]
-    positivity
-  exact (integrableOn_and_abs_mul_twoPhotonLuminosity_le hk₁ hk₂ hR₁ hR₂ hg).2
+        ((∫ b, |g b|) * (π / R₁ ^ 2 + π / R₂ ^ 2) / 2) :=
+  (integrableOn_and_abs_mul_twoPhotonLuminosity_le hR₁ hR₂ hg).2
 
 /-- A separation weight with integrable deficit gives an integrable luminosity integrand at
 positive photon energies, radial cuts and Lorentz factors, for arbitrary coupling. -/

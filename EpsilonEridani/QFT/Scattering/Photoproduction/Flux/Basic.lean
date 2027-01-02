@@ -8,6 +8,7 @@ module
 public import EpsilonEridani.Mathematics.SpecialFunctions.BesselK.Basic
 public import EpsilonEridani.QFT.Scattering.Photoproduction.Kinematics.Basic
 import EpsilonEridani.Mathematics.MeasureTheory.Function.L1Space.IntegrableExtensions
+import EpsilonEridani.Mathematics.SpecialFunctions.Log.Asymptotics
 import EpsilonEridani.Mathematics.SpecialFunctions.Log.Basic
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
