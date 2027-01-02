@@ -133,7 +133,6 @@ theorem slice_apply (ξ t : ℝ) (f : Flavor) (β μ2 : ℝ) :
     D.slice ξ t f β μ2 = D.val f β μ2 ξ t := (rfl)
 
 /-- At fixed `(ξ, t)`, the diffractive density vanishes unless `0 < β ≤ 1`. -/
-@[simp]
 theorem val_eq_zero_of_notMem_Ioc (ξ t : ℝ) (f : Flavor) {β : ℝ} (μ2 : ℝ)
     (hβ : β ∉ Ioc (0 : ℝ) 1) : D.val f β μ2 ξ t = 0 :=
   D.support f β μ2 ξ t (notMem_diffractiveRegion_of_notMem_Ioc hβ)
