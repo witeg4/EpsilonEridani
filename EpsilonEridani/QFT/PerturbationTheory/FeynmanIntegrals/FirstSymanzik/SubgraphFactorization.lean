@@ -9,7 +9,7 @@ public import EpsilonEridani.QFT.PerturbationTheory.FeynmanIntegrals.FirstSymanz
 public import EpsilonEridani.Mathematics.Algebra.BigOperators.Finset.Rescaling
 public import EpsilonEridani.Mathematics.RingTheory.MvPolynomial.WeightedHomogeneousExtensions
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
-import EpsilonEridani.Mathematics.Algebra.MvPolynomial.Basic
+import EpsilonEridani.Mathematics.Algebra.MvPolynomial.BasicExtensions
 import Mathlib.Algebra.MvPolynomial.Division
 
 /-!

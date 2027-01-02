@@ -5,7 +5,7 @@ Authors: The EpsilonEridani contributors
 -/
 module
 
-public import EpsilonEridani.Mathematics.Algebra.MvPolynomial.BasicExtensions
+public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.Notation.Indicator
 
